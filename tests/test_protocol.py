@@ -2,6 +2,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from src.protocol import encrypt_record, decrypt_record
 import pytest
 import src.protocol as protocol_module
+from attack.attack import attack_flawed, attack_correct
 
 
 @pytest.fixture(autouse=True)
@@ -222,6 +223,50 @@ def test_wrong_recipient_is_rejected():
             envelope=envelope,
             expected_recipient="GP-C"
         )
+
+
+def test_aes_256_gcm_known_answer_vector():
+    """Verify AES-256-GCM against a known-answer test vector."""
+
+    key = bytes(32)
+    nonce = bytes(12)
+
+    expected = bytes.fromhex(
+        "530f8afbc74536b9a963b4f1c4cb738b"
+    )
+
+    encrypted = AESGCM(key).encrypt(nonce, b"", None)
+
+    assert encrypted == expected
+    assert AESGCM(key).decrypt(nonce, encrypted, None) == b""
+
+
+def test_attack_succeeds_against_flawed_implementation(capsys):
+    """Verify that nonce reuse allows recovery of the secret."""
+
+    master_key = bytes(range(32))
+    known = b"PATIENT=PAT-1234;DIAGNOSIS=HEALTHY"
+    secret = b"PATIENT=PAT-1234;DIAGNOSIS=ASTHMA"
+
+    attack_flawed(master_key, known, secret)
+
+    output = capsys.readouterr().out
+    assert "RESULT: Attack successful" in output
+
+
+def test_attack_fails_against_correct_implementation(capsys):
+    """Verify that the same attack cannot recover the correct secret."""
+
+    master_key = bytes(range(32))
+    known = b"PATIENT=PAT-1234;DIAGNOSIS=HEALTHY"
+    secret = b"PATIENT=PAT-1234;DIAGNOSIS=ASTHMA"
+
+    attack_correct(master_key, known, secret)
+
+    output = capsys.readouterr().out
+    assert "RESULT: Attack failed" in output
+
+
 
 
 

@@ -135,7 +135,9 @@ Alternatively:
 
 python -m pytest -v
 
-The eight automated tests cover:
+The automated test suite contains 11 tests covering:
+
+Protocol functionality and security
 
 Successful encryption and decryption.
 
@@ -145,7 +147,7 @@ Replay protection.
 
 Header authentication.
 
-Rejection of an incorrect key.
+Rejection of an incorrect encryption key.
 
 Nonce uniqueness.
 
@@ -153,7 +155,17 @@ Nonce counter persistence across calls.
 
 Rejection of messages addressed to another recipient.
 
-The verified test result is 8 passed.
+Cryptographic verification and attack testing
+
+AES-256-GCM known-answer test vector.
+
+Successful plaintext recovery against the deliberately flawed implementation.
+
+Failure of the same plaintext recovery attack against the correct implementation.
+
+Verified test result: 11 passed in 0.82 seconds.
+
+The tests use isolated temporary directories for protocol state, preventing test executions from interfering with one another or modifying the project's runtime state.
 
 
 7. Vulnerability Demonstration
